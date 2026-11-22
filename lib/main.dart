@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/map_screen.dart';
+import 'package:hopital_app/screens/welcome_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -11,9 +11,10 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Near Hopital',
-      theme: ThemeData(colorSchemeSeed: Colors.teal),
-      home: const MapScreen(),
+      title: 'Sbitarai',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true,),
+      home: const WelcomeScreen(),
     );
   }
 }

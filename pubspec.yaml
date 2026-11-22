@@ -1,5 +1,5 @@
 name: hopital_app
-description: "A new Flutter project."
+description: "Affiche sur une carte les hôpitaux les plus proches de l'utilisateur."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -37,6 +37,8 @@ dependencies:
   geolocator: ^14.1.2
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
+  http: ^1.6.0
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
