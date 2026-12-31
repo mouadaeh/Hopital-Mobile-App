@@ -1,0 +1,16 @@
+hopital_id;nom_court;nom_officiel;adresse;quartier;lat;lon;telephone_standard;telephone_urgences;urgences_24h;dechocage_ou_trauma_center;reanimation;samu_ambulance;ouvert_24h;heure_ouverture;heure_fermeture;ouvert_dimanche;ouvert_jours_feries;coord_approx;qualite
+H01;HPM / HUPM;Hôpital Privé de Marrakech (HPM / HUPM);Lotissement Ryads Al Atlas, Embarka III, route du Barrage;Embarka III;31.58981;-8.00184;0524359800;0524359812;1;1;1;0;0;08:30;18:00;1;1;0;A
+H02;Le Marrakech;Clinique Le Marrakech;Quartier Masmoudi, Targa Zdaghia;Targa;31.65389;-8.05056;0524396565;;1;1;1;0;0;08:30;18:00;1;1;0;A
+H03;Polyclinique du Sud;Polyclinique du Sud;2 Rue Yougoslavie, angle rue Ibn Aïcha, Guéliz;Guéliz;31.63782;-8.01471;0524447999;;1;0;1;0;0;08:30;18:00;1;1;0;B
+H04;Les Narcisses;Polyclinique Les Narcisses;112 Route de Targa, OLM Camp El Ghoul;Targa;31.64024;-8.01973;0524447575;;1;0;1;0;0;08:30;18:00;1;1;0;B
+H05;CIM;Clinique Internationale de Marrakech;Route de l'aéroport, Avenue Guemassa, Bab Ighli;Bab Ighli;31.61279;-7.99675;0524369545;0524369595;1;0;1;0;0;08:30;18:00;1;1;0;B
+H06;Clinique Aéroport;Clinique de l'Aéroport;394 Avenue Gmassa, quartier M'hamid;M'hamid;31.59599;-8.02705;0524368600;;0;0;0;0;0;08:30;18:00;0;0;0;B
+H08;Toubkal;Clinique Toubkal;539 Lotissement El Massmoudi;Targa;31.64968;-8.05437;0524496666;;0;0;0;0;0;08:30;18:00;1;1;0;B
+H09;Nakhil;Clinique Nakhil;;;31.64107;-8.01221;0524447571;;0;0;0;0;0;08:30;18:00;1;1;0;B
+H10;Jnane Harti;Clinique Jnane Harti;Rue Oued El Makhazine, immeuble Sayakh, place du 16 Novembre, Guéliz;Guéliz;31.61669922;-8.0;0524447101;;0;0;0;0;0;08:30;18:00;1;1;1;C
+H11;Issil;Clinique Issil;80 Quartier Issil;Issil;31.62252;-7.98983;0524291155;;0;0;0;0;0;08:30;18:00;1;1;0;B
+H15;Bab Doukkala;Clinique Bab Doukkala;17 Zribt Laarab, El Hara, Bab Doukkala;Bab Doukkala;31.63;-8.00889;0524449121;;0;0;0;0;0;08:30;18:00;1;1;0;B
+H17;Al Massira;Clinique Al Massira;8 Lotissement El Massira 1 (D);Al Massira;31.61669922;-8.0;0524498283;;0;0;0;0;0;08:30;18:00;1;1;1;C
+H18;La Koutoubia;Polyclinique La Koutoubia;Rue de Paris, Résidence Koutoubia, Hivernage;Hivernage;31.62626;-8.00173;0524438585;;0;0;0;0;0;08:30;18:00;1;1;0;B
+H19;Averroès;Clinique Averroès;Rue de Sebou, Guéliz;Guéliz;31.6484;-7.9948;0524434058;;0;0;0;0;0;08:30;18:00;1;1;0;B
+H20;Menara;Clinique Spécialisée Menara;19 Albek, quartier de l'Hôpital, Guéliz;Quartier de l'Hôpital;31.64052;-8.01201;0524447174;;0;0;0;0;0;08:30;18:00;0;0;0;B
