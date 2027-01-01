@@ -9,10 +9,10 @@ import '../models/chat_message.dart';
 /// The user requested this key be placed here for local testing.
 /// Do not commit/share this file publicly with a real key.
 /// ─────────────────────────────────────────────────────────────────────────────
-//const String kOpenRouterApiKey = String.fromEnvironment(
-  //'OPENROUTER_API_KEY',
- // defaultValue: '',
-//);
+const String kOpenRouterApiKey = String.fromEnvironment(
+  'OPENROUTER_API_KEY',
+  defaultValue: '',
+);
 
 class AiAssistantService {
   AiAssistantService({http.Client? client}) : _client = client ?? http.Client();
@@ -20,10 +20,12 @@ class AiAssistantService {
   final http.Client _client;
 
   static const _endpoint = 'https://openrouter.ai/api/v1/chat/completions';
-  // Free models to try in order (fallback if one is unavailable/rate-limited).
+  // Primary model first, then fallbacks to try if it is unavailable/rate-limited.
   static const _models = <String>[
-    'nvidia/nemotron-3.5-lightning:free',
+    'moonshotai/kimi-k3.2-flash',
     'liquid/lfm-3-1.7b:free',
+    'openrouter/free',
+    'nvidia/nemotron-3.5-lightning:free',
     'z-ai/glm-5.3:free',
   ];
 
@@ -96,23 +98,37 @@ will be converted into speech.''';
     };
 
     Object? lastError;
+    var rateLimited = false;
     for (final model in _models) {
       try {
         final reply = await _sendWithModel(model, bodyBase);
         if (reply != null && reply.trim().isNotEmpty) return _cleanReply(reply);
       } catch (e) {
         lastError = e;
+        if (e is AiAssistantException) {
+          if (e.isFatal) rethrow;
+          if (e.isRateLimit) rateLimited = true;
+        }
         // Try next model on model-unavailable/rate-limit/server errors.
-        if (e is AiAssistantException && e.isFatal) rethrow;
       }
     }
 
+    if (rateLimited) {
+      throw const AiAssistantException(
+        'Limite du service IA atteinte (trop de requêtes pour le moment). '
+        'Réessayez dans quelques instants.',
+      );
+    }
     if (lastError is AiAssistantException) throw lastError;
     throw const AiAssistantException('Service IA indisponible. Vérifiez la connexion ou la clé API.');
   }
 
   Future<String?> _sendWithModel(String model, Map<String, dynamic> bodyBase) async {
-    final body = {...bodyBase, 'model': model};
+    final body = <String, dynamic>{...bodyBase, 'model': model};
+    // Keep reasoning short so replies are fast and never hit max_tokens before answering.
+    if (model == _models.first) {
+      body['reasoning'] = {'effort': 'low'};
+    }
 
     http.Response response;
     try {
@@ -143,7 +159,10 @@ will be converted into speech.''';
         throw const AiAssistantException('Clé OpenRouter invalide ou non autorisée.', isFatal: true);
       }
       if (response.statusCode == 429) {
-        throw AiAssistantException('Limite du service IA atteinte (modèle: $model).');
+        throw AiAssistantException(
+          'Modèle IA temporairement limité ($model).',
+          isRateLimit: true,
+        );
       }
       if (response.statusCode == 404) {
         throw AiAssistantException('Modèle IA indisponible ($model).');
@@ -180,7 +199,12 @@ will be converted into speech.''';
 class AiAssistantException implements Exception {
   final String message;
   final bool isFatal;
-  const AiAssistantException(this.message, {this.isFatal = false});
+  final bool isRateLimit;
+  const AiAssistantException(
+    this.message, {
+    this.isFatal = false,
+    this.isRateLimit = false,
+  });
 
   @override
   String toString() => message;

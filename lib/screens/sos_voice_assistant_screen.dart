@@ -107,8 +107,11 @@ class _SosVoiceAssistantScreenState extends State<SosVoiceAssistantScreen>
           _syncPulse();
         },
       );
-    } catch (_) {
+    } catch (e) {
       _speechAvailable = false;
+      if (mounted) {
+        setState(() => _status = _friendlySpeechError(e.toString()));
+      }
     }
 
     await _configureTts();
@@ -169,8 +172,12 @@ class _SosVoiceAssistantScreenState extends State<SosVoiceAssistantScreen>
         return 'Erreur réseau de reconnaissance vocale.';
       case 'error_speech_timeout':
         return 'Aucune voix détectée. Réessayez.';
+      case 'recognizerNotAvailable':
+      case 'error_recognizer_not_available':
+        return 'Service de reconnaissance vocale indisponible sur ce téléphone. '
+            'Vérifiez la saisie vocale dans les réglages.';
       default:
-        return 'Erreur micro: ';
+        return 'Erreur micro: $code';
     }
   }
 
@@ -210,7 +217,8 @@ class _SosVoiceAssistantScreenState extends State<SosVoiceAssistantScreen>
       }
       if (!_speechAvailable) {
         setState(() {
-          _status = 'Reconnaissance vocale indisponible. Vérifiez la permission micro.';
+          _status =
+              'Reconnaissance vocale indisponible. Autorisez le micro et vérifiez la saisie vocale Google.';
         });
         return;
       }
@@ -401,7 +409,7 @@ class _SosVoiceAssistantScreenState extends State<SosVoiceAssistantScreen>
     final ok = await launchUrl(uri);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Impossible d'ouvrir l'appel ().")),
+        SnackBar(content: Text("Impossible d'ouvrir l'appel ($number).")),
       );
     }
   }
@@ -461,14 +469,35 @@ class _SosVoiceAssistantScreenState extends State<SosVoiceAssistantScreen>
           const SizedBox(width: 8),
         ],
       ),
-      body: Column(
-        children: [
-          _buildEmergencyBanner(colors),
-          Expanded(child: _buildMessages(colors)),
-          if (_status.isNotEmpty) _buildStatusBar(colors),
-          _buildMicArea(colors, locale),
-          _buildInputBar(colors),
-        ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          return Column(
+            children: [
+              _buildEmergencyBanner(colors),
+              Expanded(child: _buildMessages(colors)),
+              // Zone basse limitée et défilable : évite tout débordement
+              // lorsque le clavier est ouvert ou que le statut est affiché.
+              SafeArea(
+                top: false,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: (constraints.maxHeight * 0.5).clamp(180.0, 420.0),
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_status.isNotEmpty) _buildStatusBar(colors),
+                        _buildMicArea(colors, locale),
+                        _buildInputBar(colors),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -585,12 +614,12 @@ class _SosVoiceAssistantScreenState extends State<SosVoiceAssistantScreen>
   Widget _buildMicArea(ColorScheme colors, _LocaleOption locale) {
     final active = _isListening || _isSpeaking || _isLoading;
     final label = _isListening
-        ? 'Écoute en cours ()...'
+        ? 'Écoute en cours (${locale.label})...'
         : _isSpeaking
             ? "L'assistant parle..."
             : _isLoading
                 ? 'Réponse en cours...'
-                : 'Appuyez pour parler ()';
+                : 'Appuyez pour parler (${locale.label})';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -601,8 +630,8 @@ class _SosVoiceAssistantScreenState extends State<SosVoiceAssistantScreen>
             child: GestureDetector(
               onTap: _toggleListening,
               child: Container(
-                width: 84,
-                height: 84,
+                width: 76,
+                height: 76,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: _isListening
@@ -644,66 +673,63 @@ class _SosVoiceAssistantScreenState extends State<SosVoiceAssistantScreen>
   }
 
   Widget _buildInputBar(ColorScheme colors) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _textController,
-                    minLines: 1,
-                    maxLines: 3,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: _sendText,
-                    decoration: InputDecoration(
-                      hintText: 'Décrivez la situation (ou utilisez le micro)...',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      isDense: true,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _textController,
+                  minLines: 1,
+                  maxLines: 3,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: _sendText,
+                  decoration: InputDecoration(
+                    hintText: 'Décrivez la situation (ou utilisez le micro)...',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
                     ),
+                    isDense: true,
                   ),
                 ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  onPressed: _isLoading ? null : () => _sendText(_textController.text),
-                  icon: const Icon(Icons.send),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                onPressed: _isLoading ? null : () => _sendText(_textController.text),
+                icon: const Icon(Icons.send),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _callEmergency('15'),
+                  icon: const Icon(Icons.call),
+                  label: const Text('Appeler 15'),
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _callEmergency('15'),
-                    icon: const Icon(Icons.call),
-                    label: const Text('Appeler 15'),
-                  ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _openMap,
+                  icon: const Icon(Icons.local_hospital),
+                  label: const Text('Hôpitaux proches'),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _openMap,
-                    icon: const Icon(Icons.local_hospital),
-                    label: const Text('Hôpitaux proches'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              "L'assistant donne des conseils de premiers secours généraux, pas un diagnostic médical.",
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            "L'assistant donne des conseils de premiers secours généraux, pas un diagnostic médical.",
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+          ),
+        ],
       ),
     );
   }
