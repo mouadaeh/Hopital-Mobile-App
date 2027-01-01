@@ -6,6 +6,9 @@ import '../models/hospital.dart';
 import '../services/hospital_service.dart';
 import '../services/location_service.dart';
 import '../services/navigation_service.dart';
+import 'medical_id_screen.dart';
+import 'sos_hospital_popup.dart';
+import 'sos_voice_assistant_screen.dart';
 
 /// Données affichées par l'écran : ma position et les hôpitaux triés.
 typedef MapData = ({LatLng position, List<Hospital> hospitals});
@@ -109,9 +112,37 @@ class _MapScreenState extends State<MapScreen> {
     final ok = await widget.openRoute(app, h.position);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Impossible d\'ouvrir ${app.label}')),
+        SnackBar(content: Text("Impossible d'ouvrir ${app.label}")),
       );
     }
+  }
+
+  /// Au clic sur SOS : ouvre l'assistant vocal ET affiche la notification
+  /// avec l'hôpital le plus proche au-dessus de l'écran.
+  void _onSosPressed() {
+    final nearest = _hospitals.isNotEmpty ? _hospitals.first : null;
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SosVoiceAssistantScreen()),
+    );
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => SosHospitalPopup(
+        initialHospital: nearest,
+        loader: () async {
+          final data = await widget.loader();
+          return (position: data.position, hospitals: data.hospitals);
+        },
+      ),
+    );
+  }
+
+  void _openMedicalId() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const MedicalIdScreen()),
+    );
   }
 
   @override
@@ -120,6 +151,16 @@ class _MapScreenState extends State<MapScreen> {
       appBar: AppBar(
         title: const Text('Hôpitaux proches'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.badge),
+            tooltip: 'Carte médicale',
+            onPressed: _openMedicalId,
+          ),
+          IconButton(
+            icon: const Icon(Icons.sos, color: Colors.red),
+            tooltip: 'SOS Vocal',
+            onPressed: _onSosPressed,
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Actualiser',
