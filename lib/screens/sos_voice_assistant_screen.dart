@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:url_launcher/url_launcher.dart';
@@ -27,7 +28,10 @@ class _SosVoiceAssistantScreenState extends State<SosVoiceAssistantScreen>
 
   final List<ChatMessage> _messages = [];
 
+  static const _speechIntent = MethodChannel('com.example.hopital_app/speech_intent');
+
   bool _speechAvailable = false;
+  bool _useIntentSpeech = false;
   bool _isListening = false;
   bool _isSpeaking = false;
   bool _isLoading = false;
@@ -107,12 +111,12 @@ class _SosVoiceAssistantScreenState extends State<SosVoiceAssistantScreen>
           _syncPulse();
         },
       );
-    } catch (e) {
+    } catch (_) {
       _speechAvailable = false;
-      if (mounted) {
-        setState(() => _status = _friendlySpeechError(e.toString()));
-      }
     }
+    // ColorOS/Oppo often disables the RecognitionService needed by
+    // speech_to_text; fall back to the system voice-input Activity instead.
+    _useIntentSpeech = !_speechAvailable;
 
     await _configureTts();
     if (mounted) setState(() {});
@@ -183,9 +187,18 @@ class _SosVoiceAssistantScreenState extends State<SosVoiceAssistantScreen>
 
   Future<void> _toggleListening() async {
     if (_isLoading) return;
+    final locale = _locales.firstWhere((l) => l.localeId == _localeId,
+        orElse: () => _locales.first);
+
     if (_isListening) {
-      await _speech.stop();
-      setState(() => _isListening = false);
+      if (_useIntentSpeech) {
+        try {
+          await _speechIntent.invokeMethod<void>('cancel');
+        } catch (_) {}
+      } else {
+        await _speech.stop();
+      }
+      if (mounted) setState(() => _isListening = false);
       _syncPulse();
       return;
     }
@@ -195,7 +208,7 @@ class _SosVoiceAssistantScreenState extends State<SosVoiceAssistantScreen>
       setState(() => _isSpeaking = false);
     }
 
-    if (!_speechAvailable) {
+    if (!_speechAvailable && !_useIntentSpeech) {
       try {
         _speechAvailable = await _speech.initialize(
           onStatus: (status) {
@@ -212,16 +225,15 @@ class _SosVoiceAssistantScreenState extends State<SosVoiceAssistantScreen>
             _syncPulse();
           },
         );
-      } catch (e) {
+      } catch (_) {
         _speechAvailable = false;
       }
-      if (!_speechAvailable) {
-        setState(() {
-          _status =
-              'Reconnaissance vocale indisponible. Autorisez le micro et vérifiez la saisie vocale Google.';
-        });
-        return;
-      }
+      _useIntentSpeech = !_speechAvailable;
+    }
+
+    if (_useIntentSpeech) {
+      await _listenWithIntent(locale);
+      return;
     }
 
     setState(() {
@@ -262,11 +274,60 @@ class _SosVoiceAssistantScreenState extends State<SosVoiceAssistantScreen>
       }
     } catch (e) {
       if (!mounted) return;
+      if (e.toString().contains('recognizerNotAvailable')) {
+        _speechAvailable = false;
+        _useIntentSpeech = true;
+        await _listenWithIntent(locale);
+        return;
+      }
       setState(() {
         _isListening = false;
         _status = 'Micro indisponible: $e';
       });
       _syncPulse();
+    }
+  }
+
+  /// Uses Android's built-in voice input Activity (ACTION_RECOGNIZE_SPEECH).
+  /// Works on devices where the SpeechRecognizer service is unavailable.
+  Future<void> _listenWithIntent(_LocaleOption locale) async {
+    setState(() {
+      _lastWords = '';
+      _isListening = true;
+      _status = 'Écoute... Parlez maintenant.';
+    });
+    _syncPulse();
+
+    try {
+      final text = await _speechIntent.invokeMethod<String>(
+        'start',
+        {'locale': locale.localeId},
+      );
+      if (!mounted) return;
+      if (text != null && text.trim().isNotEmpty) {
+        final recognized = text.trim();
+        setState(() {
+          _lastWords = recognized;
+          _textController.text = recognized;
+          _status = '';
+        });
+        _sendText(recognized);
+      } else {
+        setState(() => _status = "Je n'ai pas compris. Réessayez.");
+      }
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _status = e.code == 'cancelled' ? '' : _friendlySpeechError(e.code);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _status = 'Erreur micro: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isListening = false);
+        _syncPulse();
+      }
     }
   }
 
