@@ -9,10 +9,10 @@ import '../models/chat_message.dart';
 /// The user requested this key be placed here for local testing.
 /// Do not commit/share this file publicly with a real key.
 /// ─────────────────────────────────────────────────────────────────────────────
-const String kOpenRouterApiKey = String.fromEnvironment(
-  'OPENROUTER_API_KEY',
-  defaultValue: '',
-);
+//const String kOpenRouterApiKey = String.fromEnvironment(
+  //'OPENROUTER_API_KEY',
+ // defaultValue: '',
+//);
 
 class AiAssistantService {
   AiAssistantService({http.Client? client}) : _client = client ?? http.Client();
