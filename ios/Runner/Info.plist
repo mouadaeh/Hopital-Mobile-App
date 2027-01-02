@@ -28,6 +28,10 @@
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Votre position est utilisée pour trouver les hôpitaux les plus proches.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Le microphone est utilise pour le mode SOS vocal et l'assistant premiers secours.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>La reconnaissance vocale est utilisee pour comprendre votre demande d'aide en urgence.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
